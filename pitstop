@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PitStop - Gestor de Mantenimiento</title>
+    <!-- Tailwind CSS para diseño fluido y rápido -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Ocultar barra de scroll en navegadores de móvil */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Animaciones para transiciones fluidas */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-hidden select-none">
+
+    <!-- Contenedor Principal Ajustado a la Pantalla de Móvil -->
+    <main class="flex-1 flex flex-col min-h-0 bg-slate-950 pb-20 overflow-y-auto no-scrollbar">
+        <!-- Cabecera de la Aplicación -->
+        <header class="sticky top-0 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-5 py-4 z-40 flex justify-between items-center">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white leading-none">PITSTOP</h1>
+                    <span class="text-[10px] font-semibold text-indigo-400 tracking-wider uppercase">Mi Vehículo</span>
+                </div>
+            </div>
+            <!-- Indicador rápido de estado general -->
+            <div id="general-badge" class="px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Al día</span>
+            </div>
+        </header>
+
+        <!-- SECCIÓN 1: DASHBOARD (Pestaña Principal) -->
+        <section id="tab-dashboard" class="fade-in px-4 py-5 space-y-6 flex-1">
+            
+            <!-- Tarjeta de Odómetro (Kilometraje actual) -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800/80 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-indigo-600/5 rounded-full blur-2xl"></div>
+                
+                <p class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-1">Kilometraje Actual</p>
+                <div class="flex items-baseline justify-between">
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="txt-current-mileage" class="text-4xl font-black text-white tracking-tight">0</span>
+                        <span class="text-sm font-bold text-slate-400">km</span>
+                    </div>
+                    <!-- Botón para actualizar con área táctil cómoda -->
+                    <button onclick="openModal('modal-mileage')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition-all text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        Actualizar
+                    </button>
+                </div>
+                
+                <!-- Acciones rápidas de viaje corto -->
+                <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between gap-3">
+                    <button onclick="addQuickKm(5)" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg active:scale-95 transition-all">+5 km</button>
+                    <button onclick="addQuickKm(20)" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg active:scale-95 transition-all">+20 km</button>
+                    <button onclick="addQuickKm(50)" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg active:scale-95 transition-all">+50 km</button>
+                </div>
+            </div>
+
+            <!-- Contenedor del Aceite de Motor -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
+                            <!-- Icono de Gota de Aceite -->
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Aceite del Motor</h2>
+                            <span class="text-[10px] text-slate-400">Intervalo recomendado: <strong id="lbl-motor-interval">0</strong> km</span>
+                        </div>
+                    </div>
+                    <span id="motor-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider">Cargando...</span>
+                </div>
+
+                <!-- Barra de Progreso de Vida Útil -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span class="text-slate-400">Vida útil</span>
+                        <span id="motor-percentage" class="text-white">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="motor-progress" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Datos de control y kms restantes -->
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/50">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Próximo Cambio en</p>
+                        <p id="lbl-motor-remaining" class="text-lg font-black text-white leading-tight">--</p>
+                        <span class="text-[10px] text-slate-500">kilómetros</span>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/50">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Último cambio a los</p>
+                        <p id="lbl-motor-last" class="text-lg font-black text-white leading-tight">--</p>
+                        <span class="text-[10px] text-slate-500">km de odómetro</span>
+                    </div>
+                </div>
+
+                <!-- Botón de Registro de Cambio -->
+                <button onclick="openChangeModal('motor')" class="w-full py-3 bg-slate-800 hover:bg-slate-750 active:bg-slate-700 text-indigo-400 text-xs font-bold rounded-xl border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18.2M7 9a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Registrar Cambio de Aceite (Motor)
+                </button>
+            </div>
+
+            <!-- Contenedor del Aceite de Caja -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
+                            <!-- Icono de Caja de Cambios (Engranaje) -->
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Aceite de Caja de Cambios</h2>
+                            <span class="text-[10px] text-slate-400">Intervalo recomendado: <strong id="lbl-gearbox-interval">0</strong> km</span>
+                        </div>
+                    </div>
+                    <span id="gearbox-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider">Cargando...</span>
+                </div>
+
+                <!-- Barra de Progreso de Vida Útil -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span class="text-slate-400">Vida útil</span>
+                        <span id="gearbox-percentage" class="text-white">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="gearbox-progress" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Datos de control y kms restantes -->
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/50">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Próximo Cambio en</p>
+                        <p id="lbl-gearbox-remaining" class="text-lg font-black text-white leading-tight">--</p>
+                        <span class="text-[10px] text-slate-500">kilómetros</span>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/50">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Último cambio a los</p>
+                        <p id="lbl-gearbox-last" class="text-lg font-black text-white leading-tight">--</p>
+                        <span class="text-[10px] text-slate-500">km de odómetro</span>
+                    </div>
+                </div>
+
+                <!-- Botón de Registro de Cambio -->
+                <button onclick="openChangeModal('gearbox')" class="w-full py-3 bg-slate-800 hover:bg-slate-750 active:bg-slate-700 text-indigo-400 text-xs font-bold rounded-xl border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18.2M7 9a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Registrar Cambio de Aceite (Caja)
+                </button>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: HISTORIAL -->
+        <section id="tab-history" class="fade-in px-4 py-5 space-y-4 flex-1 hidden">
+            <div class="flex justify-between items-center mb-1">
+                <div>
+                    <h2 class="text-lg font-bold text-white leading-none">Registro Histórico</h2>
+                    <span class="text-xs text-slate-400">Todos tus mantenimientos</span>
+                </div>
+                <!-- Limpiar Historial -->
+                <button onclick="confirmClearHistory()" class="text-rose-400 text-xs font-semibold hover:text-rose-300 active:scale-95 py-1.5 px-3 rounded-lg border border-rose-500/20 bg-rose-500/5">
+                    Vaciar todo
+                </button>
+            </div>
+
+            <!-- Lista de eventos del historial -->
+            <div id="history-list" class="space-y-3">
+                <!-- Se inyecta dinámicamente -->
+                <div class="text-center py-10 text-slate-500 text-sm">No hay registros guardados.</div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: CONFIGURACIONES -->
+        <section id="tab-settings" class="fade-in px-4 py-5 space-y-6 flex-1 hidden">
+            <div>
+                <h2 class="text-lg font-bold text-white leading-none">Ajustes Generales</h2>
+                <span class="text-xs text-slate-400">Configura tus propios intervalos</span>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Ajuste Intervalo de Motor -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Intervalo del Aceite de Motor (km)</label>
+                    <div class="flex gap-2">
+                        <input id="input-cfg-motor-interval" type="number" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-600 font-bold" min="100" max="100000">
+                        <button onclick="saveIntervals()" class="px-4 py-2 bg-indigo-600 text-xs font-bold text-white rounded-lg hover:bg-indigo-500 active:scale-95 transition-all">Guardar</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Generalmente 5,000 km para aceite mineral y 10,000 km para 100% sintético.</p>
+                </div>
+
+                <!-- Ajuste Intervalo de Caja -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Intervalo de Aceite de Caja (km)</label>
+                    <div class="flex gap-2">
+                        <input id="input-cfg-gearbox-interval" type="number" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-600 font-bold" min="100" max="100000">
+                        <button onclick="saveIntervals()" class="px-4 py-2 bg-indigo-600 text-xs font-bold text-white rounded-lg hover:bg-indigo-500 active:scale-95 transition-all">Guardar</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Usualmente varía entre 20,000 km y 40,000 km según el fabricante.</p>
+                </div>
+
+                <!-- Ajustes de Fábrica y Seguridad -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+                    <h3 class="text-xs font-bold text-rose-400 uppercase tracking-wider">Zona de Reinicio</h3>
+                    <button onclick="confirmResetAll()" class="w-full py-3 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold rounded-lg border border-rose-500/20 active:scale-95 transition-all">
+                        Restablecer todos los datos de fábrica
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MENÚ DE NAVEGACIÓN INFERIOR (ESTILO APP MÓVIL) -->
+    <nav class="fixed bottom-0 left-0 right-0 h-16 bg-slate-900/90 backdrop-blur-md border-t border-slate-800 flex justify-around items-center px-4 z-40">
+        <!-- Dashboard Button -->
+        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="flex flex-col items-center gap-1 py-1 px-3 text-indigo-500 transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span class="text-[10px] font-bold tracking-tight">Dashboard</span>
+        </button>
+
+        <!-- Historial Button -->
+        <button id="nav-history" onclick="switchTab('history')" class="flex flex-col items-center gap-1 py-1 px-3 text-slate-400 hover:text-indigo-400 transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="text-[10px] font-bold tracking-tight">Historial</span>
+        </button>
+
+        <!-- Configuración Button -->
+        <button id="nav-settings" onclick="switchTab('settings')" class="flex flex-col items-center gap-1 py-1 px-3 text-slate-400 hover:text-indigo-400 transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="text-[10px] font-bold tracking-tight">Ajustes</span>
+        </button>
+    </nav>
+
+    <!-- MODAL 1: ACTUALIZAR KILOMETRAJE -->
+    <div id="modal-mileage" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4">
+            <h3 class="text-base font-bold text-white">Actualizar Kilometraje</h3>
+            <p class="text-xs text-slate-400">Ingresa la lectura actual del odómetro de tu vehículo.</p>
+            <input id="input-new-mileage" type="number" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-lg font-bold text-white text-center focus:outline-none focus:border-indigo-600" placeholder="0">
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-mileage')" class="flex-1 py-3 bg-slate-800 text-xs font-bold text-slate-300 rounded-xl">Cancelar</button>
+                <button onclick="submitNewMileage()" class="flex-1 py-3 bg-indigo-600 text-xs font-bold text-white rounded-xl">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: REGISTRAR MANTENIMIENTO / CAMBIO ACEITE -->
+    <div id="modal-maintenance" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4">
+            <h3 id="maintenance-title" class="text-base font-bold text-white">Registrar Mantenimiento</h3>
+            <p class="text-xs text-slate-400">Confirma los detalles del cambio realizado.</p>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Kilometraje del Cambio</label>
+                    <input id="input-maint-km" type="number" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-600">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Notas / Marca de Aceite (Opcional)</label>
+                    <input id="input-maint-notes" type="text" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-600" placeholder="Ej: Motul 10W40, Filtro nuevo">
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal('modal-maintenance')" class="flex-1 py-3 bg-slate-800 text-xs font-bold text-slate-300 rounded-xl">Cancelar</button>
+                <button onclick="submitMaintenance()" class="flex-1 py-3 bg-indigo-600 text-xs font-bold text-white rounded-xl">Registrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CONFIRMACIONES PERSONALIZADAS (Reemplazo de alert/confirm) -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4">
+            <h3 id="confirm-title" class="text-base font-bold text-white">¿Estás seguro?</h3>
+            <p id="confirm-desc" class="text-xs text-slate-400">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-confirm')" class="flex-1 py-3 bg-slate-800 text-xs font-bold text-slate-300 rounded-xl">Cancelar</button>
+                <button id="btn-confirm-action" class="flex-1 py-3 bg-rose-600 text-xs font-bold text-white rounded-xl">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST (Notificaciones Rápidas) -->
+    <div id="toast" class="fixed bottom-20 left-4 right-4 bg-slate-900 border border-indigo-500/30 text-white px-4 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300">
+        <div id="toast-icon-box" class="w-6 h-6 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <span id="toast-message" class="text-xs font-semibold">Mensaje de alerta</span>
+    </div>
+
+    <script>
+        // --- ESTADO INICIAL DE LA APLICACIÓN ---
+        let appState = {
+            currentMileage: 45000,
+            lastMotorOilChange: 40000,
+            motorOilInterval: 5000,
+            lastGearboxOilChange: 30000,
+            gearboxOilInterval: 20000,
+            history: [
+                { id: 1, type: 'motor', date: '2026-05-10', mileage: 40000, notes: 'Filtro y aceite sintético 10W-30' },
+                { id: 2, type: 'gearbox', date: '2025-11-15', mileage: 30000, notes: 'Aceite de transmisión original' }
+            ]
+        };
+
+        // Guardar estado en Local Storage
+        function saveToStorage() {
+            localStorage.setItem('pitstop_state_v1', JSON.stringify(appState));
+        }
+
+        // Cargar estado de Local Storage
+        function loadFromStorage() {
+            const stored = localStorage.getItem('pitstop_state_v1');
+            if (stored) {
+                try {
+                    appState = JSON.parse(stored);
+                } catch (e) {
+                    console.error("Error al cargar datos locales, iniciando con defecto", e);
+                }
+            }
+        }
+
+        // --- MANEJO DE VISTAS (PESTAÑAS) ---
+        function switchTab(tabName) {
+            // Ocultar todas las pestañas
+            document.getElementById('tab-dashboard').classList.add('hidden');
+            document.getElementById('tab-history').classList.add('hidden');
+            document.getElementById('tab-settings').classList.add('hidden');
+
+            // Quitar clase activa de los botones
+            document.getElementById('nav-dashboard').className = "flex flex-col items-center gap-1 py-1 px-3 text-slate-400 hover:text-indigo-400 transition-colors";
+            document.getElementById('nav-history').className = "flex flex-col items-center gap-1 py-1 px-3 text-slate-400 hover:text-indigo-400 transition-colors";
+            document.getElementById('nav-settings').className = "flex flex-col items-center gap-1 py-1 px-3 text-slate-400 hover:text-indigo-400 transition-colors";
+
+            // Mostrar pestaña seleccionada y su botón
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabName}`).className = "flex flex-col items-center gap-1 py-1 px-3 text-indigo-500 transition-colors";
+
+            // Si es la pestaña de historial, renderizar la lista actualizada
+            if (tabName === 'history') {
+                renderHistory();
+            }
+        }
+
+        // --- MANEJO DE MODALES ---
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // --- STREAMING_CHUNK: Coding state render function to update interactive elements... ---
+        // --- MOTOR DE CÁLCULO Y RENDERIZADO DE INTERFAZ ---
+        function updateUI() {
+            // Kilometraje General
+            document.getElementById('txt-current-mileage').textContent = appState.currentMileage.toLocaleString('es-ES');
+
+            // Intervalos
+            document.getElementById('lbl-motor-interval').textContent = appState.motorOilInterval.toLocaleString('es-ES');
+            document.getElementById('lbl-gearbox-interval').textContent = appState.gearboxOilInterval.toLocaleString('es-ES');
+            document.getElementById('input-cfg-motor-interval').value = appState.motorOilInterval;
+            document.getElementById('input-cfg-gearbox-interval').value = appState.gearboxOilInterval;
+
+            // --- Cálculos de Aceite de Motor ---
+            const motorDistanceTraveled = Math.max(0, appState.currentMileage - appState.lastMotorOilChange);
+            const motorRemaining = appState.motorOilInterval - motorDistanceTraveled;
+            const motorLifePct = Math.max(0, Math.min(100, Math.round((motorRemaining / appState.motorOilInterval) * 100)));
+
+            document.getElementById('lbl-motor-last').textContent = appState.lastMotorOilChange.toLocaleString('es-ES');
+            document.getElementById('lbl-motor-remaining').textContent = motorRemaining.toLocaleString('es-ES');
+            document.getElementById('motor-percentage').textContent = `${motorLifePct}%`;
+            
+            const motorProgress = document.getElementById('motor-progress');
+            motorProgress.style.width = `${motorLifePct}%`;
+
+            const motorPill = document.getElementById('motor-status-pill');
+            if (motorRemaining <= 0) {
+                motorPill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/20";
+                motorPill.textContent = "Cambio Vencido";
+                motorProgress.className = "h-full rounded-full bg-rose-500 transition-all duration-500";
+            } else if (motorRemaining <= 500 || motorLifePct <= 10) {
+                motorPill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                motorPill.textContent = "Próximo cambio";
+                motorProgress.className = "h-full rounded-full bg-amber-500 transition-all duration-500";
+            } else {
+                motorPill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                motorPill.textContent = "Óptimo";
+                motorProgress.className = "h-full rounded-full bg-emerald-500 transition-all duration-500";
+            }
+
+            // --- Cálculos de Aceite de Caja ---
+            const gearboxDistanceTraveled = Math.max(0, appState.currentMileage - appState.lastGearboxOilChange);
+            const gearboxRemaining = appState.gearboxOilInterval - gearboxDistanceTraveled;
+            const gearboxLifePct = Math.max(0, Math.min(100, Math.round((gearboxRemaining / appState.gearboxOilInterval) * 100)));
+
+            document.getElementById('lbl-gearbox-last').textContent = appState.lastGearboxOilChange.toLocaleString('es-ES');
+            document.getElementById('lbl-gearbox-remaining').textContent = gearboxRemaining.toLocaleString('es-ES');
+            document.getElementById('gearbox-percentage').textContent = `${gearboxLifePct}%`;
+
+            const gearboxProgress = document.getElementById('gearbox-progress');
+            gearboxProgress.style.width = `${gearboxLifePct}%`;
+
+            const gearboxPill = document.getElementById('gearbox-status-pill');
+            if (gearboxRemaining <= 0) {
+                gearboxPill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/20";
+                gearboxPill.textContent = "Cambio Vencido";
+                gearboxProgress.className = "h-full rounded-full bg-rose-500 transition-all duration-500";
+            } else if (gearboxRemaining <= 1000 || gearboxLifePct <= 10) {
+                gearboxPill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                gearboxPill.textContent = "Próximo cambio";
+                gearboxProgress.className = "h-full rounded-full bg-amber-500 transition-all duration-500";
+            } else {
+                gearboxPill.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                gearboxPill.textContent = "Óptimo";
+                gearboxProgress.className = "h-full rounded-full bg-emerald-500 transition-all duration-500";
+            }
+
+            // Badge General Superior
+            const badge = document.getElementById('general-badge');
+            if (motorRemaining <= 0 || gearboxRemaining <= 0) {
+                badge.className = "px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span><span>Urgente</span>`;
+            } else if (motorRemaining <= 500 || gearboxRemaining <= 1000) {
+                badge.className = "px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Revisar</span>`;
+            } else {
+                badge.className = "px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Al día</span>`;
+            }
+        }
+
+        // --- RENDERIZAR LISTADO DE HISTORIAL ---
+        function renderHistory() {
+            const listContainer = document.getElementById('history-list');
+            listContainer.innerHTML = '';
+
+            if (appState.history.length === 0) {
+                listContainer.innerHTML = '<div class="text-center py-10 text-slate-500 text-sm">No hay registros de mantenimiento aún.</div>';
+                return;
+            }
+
+            // Ordenar por fecha (descendiente)
+            const sortedHistory = [...appState.history].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            sortedHistory.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 rounded-xl p-4 flex gap-3.5 relative overflow-hidden";
+                
+                const isMotor = item.type === 'motor';
+                const iconColor = isMotor ? 'text-amber-500 bg-amber-500/10 border border-amber-500/20' : 'text-purple-400 bg-purple-500/10 border border-purple-500/20';
+                
+                const iconSVG = isMotor 
+                    ? `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`
+                    : `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>`;
+
+                const formattedDate = new Date(item.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+
+                card.innerHTML = `
+                    <div class="w-10 h-10 rounded-xl ${iconColor} flex items-center justify-center flex-shrink-0">
+                        ${iconSVG}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-baseline">
+                            <h4 class="text-sm font-bold text-white">${isMotor ? 'Cambio Aceite Motor' : 'Cambio Aceite Caja'}</h4>
+                            <span class="text-[10px] font-semibold text-slate-500">${formattedDate}</span>
+                        </div>
+                        <p class="text-xs text-indigo-400 font-bold mt-0.5">${item.mileage.toLocaleString('es-ES')} km</p>
+                        ${item.notes ? `<p class="text-[11px] text-slate-400 mt-1 italic">${item.notes}</p>` : ''}
+                    </div>
+                    <button onclick="deleteHistoryItem(${item.id})" class="absolute right-3 bottom-3 text-slate-600 hover:text-rose-400 active:scale-90 transition-colors p-1" title="Eliminar">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        // --- STREAMING_CHUNK: Setting up touch-friendly event listeners and actions... ---
+        // --- ACCIONES Y PROCESAMIENTO DE ENTRADA ---
+        let currentMaintType = ''; // Para identificar qué aceite se está registrando
+
+        // Abrir el modal de mantenimiento preparado con los datos correspondientes
+        function openChangeModal(type) {
+            currentMaintType = type;
+            const titleEl = document.getElementById('maintenance-title');
+            titleEl.textContent = type === 'motor' ? 'Registrar Cambio: Aceite de Motor' : 'Registrar Cambio: Aceite de Caja';
+            
+            // Sugerir el kilometraje actual
+            document.getElementById('input-maint-km').value = appState.currentMileage;
+            document.getElementById('input-maint-notes').value = '';
+            
+            openModal('modal-maintenance');
+        }
+
+        // Enviar mantenimiento de aceite
+        function submitMaintenance() {
+            const mileageInput = parseInt(document.getElementById('input-maint-km').value);
+            const notesInput = document.getElementById('input-maint-notes').value.trim();
+
+            if (isNaN(mileageInput) || mileageInput < 0) {
+                showToast("Por favor ingresa un kilometraje válido", "error");
+                return;
+            }
+
+            // Registrar nuevo ítem
+            const newEvent = {
+                id: Date.now(),
+                type: currentMaintType,
+                date: new Date().toISOString().split('T')[0],
+                mileage: mileageInput,
+                notes: notesInput
+            };
+
+            appState.history.push(newEvent);
+
+            // Actualizar referencias principales
+            if (currentMaintType === 'motor') {
+                appState.lastMotorOilChange = mileageInput;
+                if (mileageInput > appState.currentMileage) {
+                    appState.currentMileage = mileageInput;
+                }
+                showToast("¡Aceite de motor registrado con éxito!", "success");
+            } else {
+                appState.lastGearboxOilChange = mileageInput;
+                if (mileageInput > appState.currentMileage) {
+                    appState.currentMileage = mileageInput;
+                }
+                showToast("¡Aceite de caja registrado con éxito!", "success");
+            }
+
+            saveToStorage();
+            updateUI();
+            closeModal('modal-maintenance');
+        }
+
+        // Sumar kilómetros rápidos para viajes cotidianos
+        function addQuickKm(amount) {
+            appState.currentMileage += amount;
+            saveToStorage();
+            updateUI();
+            showToast(`Se agregaron +${amount} km de trayecto`, "info");
+        }
+
+        // Actualizar manualmente el kilometraje del auto
+        function submitNewMileage() {
+            const kmInput = parseInt(document.getElementById('input-new-mileage').value);
+
+            if (isNaN(kmInput) || kmInput < 0) {
+                showToast("Por favor ingresa un kilometraje válido", "error");
+                return;
+            }
+
+            if (kmInput < appState.currentMileage) {
+                showCustomConfirm(
+                    "¿Kilometraje menor?",
+                    `El número es menor al actual (${appState.currentMileage} km). ¿Estás seguro de querer reducirlo?`,
+                    () => {
+                        appState.currentMileage = kmInput;
+                        saveToStorage();
+                        updateUI();
+                        closeModal('modal-mileage');
+                        closeModal('modal-confirm');
+                        showToast("Kilometraje actualizado correctamente", "success");
+                    }
+                );
+            } else {
+                appState.currentMileage = kmInput;
+                saveToStorage();
+                updateUI();
+                closeModal('modal-mileage');
+                showToast("Kilometraje actualizado correctamente", "success");
+            }
+        }
+
+        // Guardar la configuración personalizada de intervalos
+        function saveIntervals() {
+            const motorVal = parseInt(document.getElementById('input-cfg-motor-interval').value);
+            const gearboxVal = parseInt(document.getElementById('input-cfg-gearbox-interval').value);
+
+            if (isNaN(motorVal) || motorVal < 100 || isNaN(gearboxVal) || gearboxVal < 100) {
+                showToast("Los intervalos deben ser de al menos 100 km", "error");
+                return;
+            }
+
+            appState.motorOilInterval = motorVal;
+            appState.gearboxOilInterval = gearboxVal;
+
+            saveToStorage();
+            updateUI();
+            showToast("Intervalos guardados correctamente", "success");
+        }
+
+        // Eliminar elemento del historial
+        function deleteHistoryItem(id) {
+            showCustomConfirm(
+                "¿Eliminar registro?",
+                "¿Estás seguro de que quieres borrar este registro de mantenimiento de tu historial?",
+                () => {
+                    appState.history = appState.history.filter(item => item.id !== id);
+                    saveToStorage();
+                    renderHistory();
+                    updateUI();
+                    closeModal('modal-confirm');
+                    showToast("Registro eliminado", "info");
+                }
+            );
+        }
+
+        // Confirmar vaciar historial
+        function confirmClearHistory() {
+            showCustomConfirm(
+                "¿Vaciar historial?",
+                "Se borrarán de forma permanente todos tus registros guardados.",
+                () => {
+                    appState.history = [];
+                    saveToStorage();
+                    renderHistory();
+                    closeModal('modal-confirm');
+                    showToast("Se vació el historial", "info");
+                }
+            );
+        }
+
+        // Confirmar restablecimiento completo
+        function confirmResetAll() {
+            showCustomConfirm(
+                "¿Restablecer de fábrica?",
+                "Se borrarán todas las configuraciones, kilometrajes e historiales. La app volverá a sus valores iniciales.",
+                () => {
+                    localStorage.removeItem('pitstop_state_v1');
+                    appState = {
+                        currentMileage: 45000,
+                        lastMotorOilChange: 40000,
+                        motorOilInterval: 5000,
+                        lastGearboxOilChange: 30000,
+                        gearboxOilInterval: 20000,
+                        history: [
+                            { id: 1, type: 'motor', date: '2026-05-10', mileage: 40000, notes: 'Filtro y aceite sintético 10W-30' },
+                            { id: 2, type: 'gearbox', date: '2025-11-15', mileage: 30000, notes: 'Aceite de transmisión original' }
+                        ]
+                    };
+                    saveToStorage();
+                    updateUI();
+                    renderHistory();
+                    switchTab('dashboard');
+                    closeModal('modal-confirm');
+                    showToast("Aplicación restablecida con éxito", "success");
+                }
+            );
+        }
+
+        // --- STREAMING_CHUNK: Adding toast notification utility... ---
+        // --- UTILIDADES PERSONALIZADAS ---
+        
+        // Alerta de confirmación táctil sin usar confirm()
+        function showCustomConfirm(title, description, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = description;
+            
+            const btn = document.getElementById('btn-confirm-action');
+            // Reemplazar el botón para remover event listeners anteriores de forma rápida
+            const newBtn = btn.cloneNode(true);
+            newBtn.onclick = onConfirm;
+            btn.parentNode.replaceChild(newBtn, btn);
+
+            openModal('modal-confirm');
+        }
+
+        // Sistema de notificaciones Toast no intrusivas
+        let toastTimeout;
+        function showToast(message, type = "info") {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconBox = document.getElementById('toast-icon-box');
+
+            msgEl.textContent = message;
+
+            // Configurar diseño según tipo
+            if (type === "success") {
+                iconBox.className = "w-6 h-6 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400";
+                iconBox.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
+                toast.className = "fixed bottom-20 left-4 right-4 bg-slate-900 border border-emerald-500/30 text-slate-100 px-4 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2.5 transform transition-all duration-300";
+            } else if (type === "error") {
+                iconBox.className = "w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400";
+                iconBox.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
+                toast.className = "fixed bottom-20 left-4 right-4 bg-slate-900 border border-rose-500/30 text-slate-100 px-4 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2.5 transform transition-all duration-300";
+            } else {
+                iconBox.className = "w-6 h-6 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400";
+                iconBox.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                toast.className = "fixed bottom-20 left-4 right-4 bg-slate-900 border border-indigo-500/30 text-slate-100 px-4 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2.5 transform transition-all duration-300";
+            }
+
+            // Mostrar
+            toast.classList.remove('opacity-0', 'translate-y-24');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-24');
+            }, 3000);
+        }
+
+        // --- INICIALIZAR AL CARGAR ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            updateUI();
+        });
+    </script>
+</body>
+</html>
